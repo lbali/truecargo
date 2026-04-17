@@ -82,7 +82,7 @@ final class ShipmentRequestBuilderTest extends TestCase
     }
 
     #[Test]
-    public function codAmount_çağrısı_ödeme_türünü_kapıda_ödemeye_çevirir(): void
+    public function cod_amount_çağrısı_ödeme_türünü_kapıda_ödemeye_çevirir(): void
     {
         $request = ShipmentRequestBuilder::create()
             ->sender($this->sender())

@@ -42,7 +42,7 @@ final class AddressTest extends TestCase
     }
 
     #[Test]
-    public function debugInfo_adresi_maskeler(): void
+    public function debug_info_adresi_maskeler(): void
     {
         $address = new Address(
             line1: 'Çok Uzun Sokak No:12 Daire:4',

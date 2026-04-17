@@ -22,8 +22,7 @@ final readonly class RateResponse
         public ?string $errorCode = null,
         public ?string $errorMessage = null,
         public array $rawResponse = [],
-    ) {
-    }
+    ) {}
 
     public function isSuccessful(): bool
     {

@@ -10,9 +10,9 @@ final readonly class Package
 {
     /**
      * @param  float  $weight  Kilogram
-     * @param  float  $width   cm
+     * @param  float  $width  cm
      * @param  float  $height  cm
-     * @param  float  $depth   cm
+     * @param  float  $depth  cm
      */
     public function __construct(
         public float $weight,

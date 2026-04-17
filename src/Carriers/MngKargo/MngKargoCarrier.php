@@ -29,7 +29,7 @@ final class MngKargoCarrier extends AbstractCarrier implements WebhookInterface
      * @param  array<string, mixed>  $payload
      * @param  array<string, string|list<string>>  $headers
      */
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         $secret = $this->config['api_secret'] ?? null;
         if (! is_string($secret) || $secret === '') {
@@ -37,16 +37,11 @@ final class MngKargoCarrier extends AbstractCarrier implements WebhookInterface
         }
 
         $signature = $this->extractHeader($headers, 'x-mng-signature');
-        if ($signature === null) {
+        if ($signature === null || $rawBody === '') {
             return false;
         }
 
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE);
-        if ($body === false) {
-            return false;
-        }
-
-        return hash_equals(hash_hmac('sha256', $body, $secret), $signature);
+        return hash_equals(hash_hmac('sha256', $rawBody, $secret), $signature);
     }
 
     public function parseWebhookPayload(array $payload, array $headers = []): WebhookPayload
@@ -56,7 +51,7 @@ final class MngKargoCarrier extends AbstractCarrier implements WebhookInterface
             trackingNumber: (string) ($payload['trackingNumber'] ?? ''),
             status: $this->mapStatus((string) ($payload['statusCode'] ?? '')),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers),
+            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
             rawPayload: $payload,
         );
     }

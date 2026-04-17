@@ -11,7 +11,6 @@ use TrueCargo\Contracts\CarrierInterface;
 use TrueCargo\Contracts\SerializerInterface;
 use TrueCargo\Enums\Carrier;
 use TrueCargo\Exceptions\InvalidConfigurationException;
-use TrueCargo\Serializers\FormSerializer;
 use TrueCargo\Serializers\JsonSerializer;
 use TrueCargo\Serializers\XmlSerializer;
 
@@ -26,10 +25,10 @@ final class CarrierFactory
 {
     /**
      * @var array<string, array{
-     *     carrier: class-string<CarrierInterface>,
-     *     hashGenerator: class-string,
-     *     responseParser: class-string,
-     *     serializer: SerializerInterface|class-string<SerializerInterface>
+     *     carrier: string,
+     *     hashGenerator: string,
+     *     responseParser: string,
+     *     serializer: SerializerInterface|string
      * }>
      */
     private static array $registry = [];
@@ -37,10 +36,8 @@ final class CarrierFactory
     private static bool $defaultsRegistered = false;
 
     /**
-     * @param  class-string<CarrierInterface>  $carrierClass
-     * @param  class-string  $hashGeneratorClass
-     * @param  class-string  $responseParserClass
-     * @param  SerializerInterface|class-string<SerializerInterface>  $serializer
+     * Carrier sınıfları dinamik yol adlarıyla çözüldüğü için tipler `string`
+     * olarak tutulur; geçersiz sınıflar instantiation anında hata verir.
      */
     public static function register(
         Carrier $carrier,
@@ -55,6 +52,15 @@ final class CarrierFactory
             'responseParser' => $responseParserClass,
             'serializer' => $serializer,
         ];
+    }
+
+    /**
+     * Test veya paket kullanıcılarının registry'yi sıfırlaması için.
+     */
+    public static function resetRegistry(): void
+    {
+        self::$registry = [];
+        self::$defaultsRegistered = false;
     }
 
     /**
@@ -74,29 +80,20 @@ final class CarrierFactory
 
         $serializer = $entry['serializer'] instanceof SerializerInterface
             ? $entry['serializer']
-            : new $entry['serializer']();
+            : new $entry['serializer'];
 
         /** @var CarrierInterface $instance */
         $instance = new $entry['carrier'](
             config: $config,
             serializer: $serializer,
-            hashGenerator: new $entry['hashGenerator'](),
-            responseParser: new $entry['responseParser'](),
+            hashGenerator: new $entry['hashGenerator'],
+            responseParser: new $entry['responseParser'],
             httpClient: $httpClient,
             requestFactory: $requestFactory,
             streamFactory: $streamFactory,
         );
 
         return $instance;
-    }
-
-    /**
-     * Test veya paket kullanıcılarının registry'yi sıfırlaması için.
-     */
-    public static function resetRegistry(): void
-    {
-        self::$registry = [];
-        self::$defaultsRegistered = false;
     }
 
     private static function ensureDefaultsRegistered(): void
@@ -147,22 +144,6 @@ final class CarrierFactory
             hashGeneratorClass: $ns.'HashGenerator',
             responseParserClass: $ns.'ResponseParser',
             serializer: new JsonSerializer($carrier->label()),
-        );
-    }
-
-    /**
-     * @param  Carrier  $carrier
-     */
-    private static function registerWithSerializer(Carrier $carrier, SerializerInterface $serializer): void
-    {
-        $ns = self::carrierNamespace($carrier);
-
-        self::register(
-            carrier: $carrier,
-            carrierClass: $ns.'Carrier',
-            hashGeneratorClass: $ns.'HashGenerator',
-            responseParserClass: $ns.'ResponseParser',
-            serializer: $serializer,
         );
     }
 

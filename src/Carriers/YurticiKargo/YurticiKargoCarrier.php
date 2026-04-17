@@ -39,7 +39,7 @@ final class YurticiKargoCarrier extends AbstractCarrier implements WebhookInterf
      * @param  array<string, mixed>  $payload
      * @param  array<string, string|list<string>>  $headers
      */
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         $expectedUser = $this->config['webhook_user'] ?? null;
         $expectedPass = $this->config['webhook_password'] ?? null;
@@ -78,7 +78,7 @@ final class YurticiKargoCarrier extends AbstractCarrier implements WebhookInterf
             trackingNumber: $trackingNumber,
             status: $this->mapStatus($statusCode),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers),
+            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
             rawPayload: $payload,
             eventType: $statusCode !== '' ? $statusCode : null,
         );

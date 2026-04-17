@@ -24,7 +24,7 @@ final class PttKargoCarrier extends AbstractCarrier implements WebhookInterface
         return Carrier::Ptt;
     }
 
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         $user = $this->config['webhook_user'] ?? null;
         $pass = $this->config['webhook_password'] ?? null;
@@ -53,7 +53,7 @@ final class PttKargoCarrier extends AbstractCarrier implements WebhookInterface
             trackingNumber: (string) ($payload['ShipmentNo'] ?? $payload['trackingNumber'] ?? ''),
             status: $this->mapStatus((string) ($payload['StatusCode'] ?? '')),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers),
+            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
             rawPayload: $payload,
         );
     }

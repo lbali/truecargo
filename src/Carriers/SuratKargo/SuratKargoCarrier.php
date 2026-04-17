@@ -30,7 +30,7 @@ final class SuratKargoCarrier extends AbstractCarrier implements WebhookInterfac
      * @param  array<string, mixed>  $payload
      * @param  array<string, string|list<string>>  $headers
      */
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         $secret = $this->config['password'] ?? null;
         if (! is_string($secret) || $secret === '') {
@@ -42,12 +42,11 @@ final class SuratKargoCarrier extends AbstractCarrier implements WebhookInterfac
             return false;
         }
 
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE);
-        if ($body === false) {
+        if ($rawBody === '') {
             return false;
         }
 
-        return hash_equals(hash_hmac('sha256', $body, $secret), $signature);
+        return hash_equals(hash_hmac('sha256', $rawBody, $secret), $signature);
     }
 
     public function parseWebhookPayload(array $payload, array $headers = []): WebhookPayload
@@ -57,7 +56,7 @@ final class SuratKargoCarrier extends AbstractCarrier implements WebhookInterfac
             trackingNumber: (string) ($payload['trackingNumber'] ?? ''),
             status: $this->mapStatus((string) ($payload['statusCode'] ?? '')),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers),
+            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
             rawPayload: $payload,
         );
     }

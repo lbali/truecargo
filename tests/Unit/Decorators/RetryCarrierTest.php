@@ -6,20 +6,24 @@ namespace TrueCargo\Tests\Unit\Decorators;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TrueCargo\Builder\ShipmentRequestBuilder;
 use TrueCargo\Contracts\CarrierInterface;
 use TrueCargo\DataTransferObjects\CancelRequest;
 use TrueCargo\DataTransferObjects\ShipmentRequest;
-use TrueCargo\DataTransferObjects\ShipmentResponse;
 use TrueCargo\DataTransferObjects\TrackingResult;
 use TrueCargo\Decorators\RetryCarrier;
 use TrueCargo\Enums\Carrier;
 use TrueCargo\Enums\ShipmentStatus;
 use TrueCargo\Exceptions\CarrierException;
+use TrueCargo\ValueObjects\Address;
+use TrueCargo\ValueObjects\Package;
+use TrueCargo\ValueObjects\Recipient;
+use TrueCargo\ValueObjects\Sender;
 
 final class RetryCarrierTest extends TestCase
 {
     #[Test]
-    public function createShipment_asla_retry_edilmez(): void
+    public function create_shipment_asla_retry_edilmez(): void
     {
         $inner = $this->createMock(CarrierInterface::class);
         $inner->expects($this->once())
@@ -29,11 +33,11 @@ final class RetryCarrierTest extends TestCase
         $decorator = new RetryCarrier($inner, maxAttempts: 3, delayMs: 0);
 
         $this->expectException(CarrierException::class);
-        $decorator->createShipment($this->createMock(ShipmentRequest::class));
+        $decorator->createShipment($this->buildShipmentRequest());
     }
 
     #[Test]
-    public function cancelShipment_asla_retry_edilmez(): void
+    public function cancel_shipment_asla_retry_edilmez(): void
     {
         $inner = $this->createMock(CarrierInterface::class);
         $inner->expects($this->once())
@@ -86,10 +90,33 @@ final class RetryCarrierTest extends TestCase
     }
 
     #[Test]
-    public function maxAttempts_1_den_az_olamaz(): void
+    public function max_attempts_1_den_az_olamaz(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
         new RetryCarrier($this->createMock(CarrierInterface::class), maxAttempts: 0);
+    }
+
+    private function buildShipmentRequest(): ShipmentRequest
+    {
+        $senderAddress = new Address(
+            line1: 'Maslak Mah. Büyükdere Cad. No:255',
+            city: 'İstanbul',
+            district: 'Sarıyer',
+            postalCode: '34485',
+        );
+
+        $recipientAddress = new Address(
+            line1: 'Kızılay Mah. Atatürk Bulvarı No:12',
+            city: 'Ankara',
+            district: 'Çankaya',
+            postalCode: '06420',
+        );
+
+        return ShipmentRequestBuilder::create()
+            ->sender(new Sender(name: 'Levent Bali', phone: '5551234567', address: $senderAddress))
+            ->recipient(new Recipient(name: 'Ahmet Yılmaz', phone: '5559876543', address: $recipientAddress))
+            ->package(new Package(weight: 1.0, width: 10, height: 10, depth: 10))
+            ->build();
     }
 }

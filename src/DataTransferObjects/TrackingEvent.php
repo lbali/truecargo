@@ -14,6 +14,5 @@ final readonly class TrackingEvent
         public string $description,
         public ?string $location = null,
         public ?string $signee = null,
-    ) {
-    }
+    ) {}
 }

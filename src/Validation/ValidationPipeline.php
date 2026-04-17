@@ -23,10 +23,10 @@ final class ValidationPipeline
     public static function default(): self
     {
         return new self(
-            new SenderValidator(),
-            new RecipientValidator(),
-            new PackageValidator(),
-            new ServiceTypeValidator(),
+            new SenderValidator,
+            new RecipientValidator,
+            new PackageValidator,
+            new ServiceTypeValidator,
         );
     }
 

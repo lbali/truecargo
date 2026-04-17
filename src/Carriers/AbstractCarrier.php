@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TrueCargo\Carriers;
 
+use GuzzleHttp\Psr7\Request;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -90,6 +91,10 @@ abstract class AbstractCarrier implements CarrierInterface
         return in_array($type, $this->supportedServiceTypes(), true);
     }
 
+    // ─── Alt sınıfların uygulayacağı soyut kancalar ──────────
+
+    abstract public function carrier(): Carrier;
+
     // ─── Çekirdek yürütme motoru ─────────────────────────────
 
     /**
@@ -148,10 +153,6 @@ abstract class AbstractCarrier implements CarrierInterface
         return $this->endpoint();
     }
 
-    // ─── Alt sınıfların uygulayacağı soyut kancalar ──────────
-
-    abstract public function carrier(): Carrier;
-
     /**
      * @return array<string, mixed>
      */
@@ -209,7 +210,7 @@ abstract class AbstractCarrier implements CarrierInterface
             }
             $request = $request->withBody($this->streamFactory->createStream($payload));
         } else {
-            $request = new \GuzzleHttp\Psr7\Request(
+            $request = new Request(
                 'POST',
                 $url,
                 $allHeaders,

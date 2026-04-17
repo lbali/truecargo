@@ -69,9 +69,14 @@ final class TrueCargoServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(ShipmentRepositoryInterface::class, function () {
-            return config('truecargo.shipment_logging')
-                ? new EloquentShipmentRepository
-                : new NullShipmentRepository;
+            if (! config('truecargo.shipment_logging')) {
+                return new NullShipmentRepository;
+            }
+
+            return new EloquentShipmentRepository(
+                maskRawResponse: (bool) config('truecargo.mask_raw_response', true),
+                storeRawResponse: (bool) config('truecargo.store_raw_response', true),
+            );
         });
     }
 

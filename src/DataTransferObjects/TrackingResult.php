@@ -23,13 +23,7 @@ final readonly class TrackingResult
         public ?\DateTimeImmutable $deliveredAt = null,
         public ?string $recipientName = null,
         public array $rawResponse = [],
-    ) {
-        foreach ($this->events as $event) {
-            if (! $event instanceof TrackingEvent) {
-                throw new \InvalidArgumentException('events, TrackingEvent örneklerinden oluşmalıdır.');
-            }
-        }
-    }
+    ) {}
 
     public function latestEvent(): ?TrackingEvent
     {

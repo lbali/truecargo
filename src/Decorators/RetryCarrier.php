@@ -81,13 +81,13 @@ final class RetryCarrier implements CarrierInterface, WebhookInterface
      * @param  array<string, mixed>  $payload
      * @param  array<string, string|list<string>>  $headers
      */
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         if (! $this->inner instanceof WebhookInterface) {
             return false;
         }
 
-        return $this->inner->validateWebhookPayload($payload, $headers);
+        return $this->inner->validateWebhookPayload($payload, $headers, $rawBody);
     }
 
     /**
@@ -127,6 +127,8 @@ final class RetryCarrier implements CarrierInterface, WebhookInterface
             }
         }
 
-        throw $lastException ?? new CarrierException('Retry başarısız.');
+        // maxAttempts >= 1 yapıcıda zorunlu → döngü en az bir kez çalışır →
+        // buraya ulaştıysak kesinlikle yakalanmış bir exception var.
+        throw $lastException;
     }
 }

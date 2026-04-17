@@ -1,5 +1,10 @@
 # TrueCargo
 
+[![CI](https://github.com/lbali/truecargo/actions/workflows/ci.yml/badge.svg)](https://github.com/lbali/truecargo/actions/workflows/ci.yml)
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-blue.svg)](LICENSE)
+[![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)](composer.json)
+[![PHPStan](https://img.shields.io/badge/PHPStan-level%208-4F5D95.svg)](phpstan.neon)
+
 > **Beta sürüm (v0.1.0-beta)** — Üretim ortamında kullanmadan önce test dikkatlice yapılmalıdır. API yüzeyi kararlı sürümünden önce kırılabilir.
 
 Tüm Türk kargo sağlayıcılarını **tek bir birleşik API** altında toplayan, framework-bağımsız PHP paketi. Laravel entegrasyonu dahil.
@@ -194,11 +199,12 @@ $response = $manager->carrier('yurtici')->createShipment($shipment);
 POST /truecargo/webhook/{carrier}
 ```
 
-Güvenlik:
-- Her sağlayıcı kendi imza/hash doğrulamasını yapar (HMAC-SHA256, Basic Auth vb.)
-- İmza geçersizse **401** döner — sessiz kabul yoktur
-- Hassas veriler log ve event'lere yazılmadan önce `SensitiveDataRedactor`'dan geçer
-- Üretim ortamında `truecargo.webhook.allowed_ips` listesi ve IP allowlist middleware **şiddetle tavsiye edilir**
+Güvenlik (gerçek uygulama):
+- Her sağlayıcı kendi imza/hash doğrulamasını yapar. **HMAC imzası ham istek gövdesi üzerinden hesaplanır** — array yeniden serileştirilmez (whitespace/sıralama bozulmaz).
+- İmza geçersizse **401** döner — sessiz kabul yoktur.
+- Event'e dispatch edilen `WebhookPayload::rawPayload` alanı `SensitiveDataRedactor`'dan geçirilmiş şekilde taşınır.
+- `EloquentShipmentRepository` `raw_response` kolonunu varsayılan olarak maskelenmiş yazar; `truecargo.store_raw_response=false` ile hiç yazmayı kapatabilirsiniz.
+- `IpAllowlistMiddleware` paket içinde tanımlıdır ve webhook route'una otomatik bağlanır. `truecargo.webhook.allowed_ips` listesi doluysa eşleşmeyen IP'ler **403** alır; liste boşsa middleware pass-through davranır.
 
 Event dinleme (Laravel):
 

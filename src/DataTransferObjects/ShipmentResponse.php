@@ -25,8 +25,7 @@ final readonly class ShipmentResponse
         public ?string $errorCode = null,
         public ?string $errorMessage = null,
         public array $rawResponse = [],
-    ) {
-    }
+    ) {}
 
     public function isSuccessful(): bool
     {

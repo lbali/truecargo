@@ -24,11 +24,5 @@ final readonly class RateRequest
         if ($this->packages === []) {
             throw new \InvalidArgumentException('En az bir paket gereklidir.');
         }
-
-        foreach ($this->packages as $package) {
-            if (! $package instanceof Package) {
-                throw new \InvalidArgumentException('Paketler Package örneği olmalıdır.');
-            }
-        }
     }
 }

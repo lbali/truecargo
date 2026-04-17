@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TrueCargo\Contracts\WebhookInterface;
+use TrueCargo\DataTransferObjects\WebhookPayload;
 use TrueCargo\Events\WebhookReceived;
 use TrueCargo\Exceptions\CarrierException;
 use TrueCargo\Support\SensitiveDataRedactor;
@@ -20,8 +21,9 @@ use TrueCargo\TrueCargoManager;
  * Güvenlik:
  * - Sağlayıcıya özel imza/hash doğrulaması CarrierInterface::validateWebhookPayload()
  *   aracılığıyla yapılır. Geçersiz imza → 401 (sessiz kabul YOK).
- * - Log ve Event'lere yazılmadan önce yük SensitiveDataRedactor'dan geçer.
- * - Route'a IP allowlist middleware bağlanmalıdır (bkz: config/truecargo.php).
+ * - HMAC doğrulaması RAW body üzerinden yapılır — array yeniden serileştirilmez.
+ * - Event ve depoya yazılan payload SensitiveDataRedactor'dan geçirilerek PII maskelenir.
+ * - Route'a IP allowlist middleware bağlanmıştır (bkz: routes/truecargo.php).
  */
 final class WebhookController extends Controller
 {
@@ -46,7 +48,9 @@ final class WebhookController extends Controller
         /** @var array<string, string|list<string>> $headers */
         $headers = $request->headers->all();
 
-        if (! $carrierInstance->validateWebhookPayload($payload, $headers)) {
+        $rawBody = $request->getContent();
+
+        if (! $carrierInstance->validateWebhookPayload($payload, $headers, $rawBody)) {
             return new JsonResponse(
                 ['success' => false, 'error' => 'İmza doğrulanamadı.'],
                 401,
@@ -54,7 +58,7 @@ final class WebhookController extends Controller
         }
 
         try {
-            $webhookPayload = $carrierInstance->parseWebhookPayload($payload, $headers);
+            $parsed = $carrierInstance->parseWebhookPayload($payload, $headers);
         } catch (CarrierException $e) {
             return new JsonResponse(
                 ['success' => false, 'error' => $e->getMessage()],
@@ -62,17 +66,26 @@ final class WebhookController extends Controller
             );
         }
 
-        // Maskelenmiş payload ile event gönderimi
-        $events?->dispatch(new WebhookReceived($webhookPayload));
+        // Event dispatch ÖNCESİ rawPayload maskelenir — PII ve kimlik alanları
+        // downstream dinleyicilere ham geçmez.
+        $safePayload = new WebhookPayload(
+            carrier: $parsed->carrier,
+            trackingNumber: $parsed->trackingNumber,
+            status: $parsed->status,
+            receivedAt: $parsed->receivedAt,
+            signatureValid: $parsed->signatureValid,
+            rawPayload: SensitiveDataRedactor::redact($parsed->rawPayload),
+            rawSignature: null,
+            eventType: $parsed->eventType,
+        );
 
-        // Log ve depoya yazım SensitiveDataRedactor'dan geçmiş veriyle yapılmalı.
-        SensitiveDataRedactor::redact($payload);
+        $events?->dispatch(new WebhookReceived($safePayload));
 
         return new JsonResponse(
             [
                 'success' => true,
-                'trackingNumber' => $webhookPayload->trackingNumber,
-                'status' => $webhookPayload->status->value,
+                'trackingNumber' => $parsed->trackingNumber,
+                'status' => $parsed->status->value,
             ],
             200,
         );

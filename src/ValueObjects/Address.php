@@ -39,22 +39,6 @@ final readonly class Address
         }
     }
 
-    public function fullAddress(): string
-    {
-        $parts = array_filter([
-            $this->line1,
-            $this->line2,
-            $this->neighborhood,
-            $this->district,
-            $this->city,
-            $this->state,
-            $this->postalCode,
-            $this->country,
-        ], fn ($part) => $part !== null && $part !== '');
-
-        return implode(', ', $parts);
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -70,6 +54,22 @@ final readonly class Address
             'postalCode' => $this->postalCode,
             'country' => $this->country,
         ];
+    }
+
+    public function fullAddress(): string
+    {
+        $parts = array_filter([
+            $this->line1,
+            $this->line2,
+            $this->neighborhood,
+            $this->district,
+            $this->city,
+            $this->state,
+            $this->postalCode,
+            $this->country,
+        ], fn ($part) => $part !== null && $part !== '');
+
+        return implode(', ', $parts);
     }
 
     private function maskLine(string $line): string

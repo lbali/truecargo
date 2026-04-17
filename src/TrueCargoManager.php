@@ -64,6 +64,30 @@ final class TrueCargoManager
         return $this->repository;
     }
 
+    public function logger(): ?LoggerInterface
+    {
+        return $this->logger;
+    }
+
+    public function cache(): ?CacheInterface
+    {
+        return $this->cache;
+    }
+
+    public function events(): ?EventDispatcherInterface
+    {
+        return $this->events;
+    }
+
+    /**
+     * PSR-14 dispatcher mevcutsa olayı yayar, aksi halde sessizce yoksayar.
+     * Webhook controller ve repository gibi dahili yerlerden çağrılır.
+     */
+    public function dispatchEvent(object $event): void
+    {
+        $this->events?->dispatch($event);
+    }
+
     /**
      * @return list<string>
      */

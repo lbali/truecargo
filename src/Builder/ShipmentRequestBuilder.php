@@ -45,7 +45,7 @@ final class ShipmentRequestBuilder
 
     public static function create(): self
     {
-        return new self();
+        return new self;
     }
 
     public function sender(Sender $sender): self
@@ -78,7 +78,7 @@ final class ShipmentRequestBuilder
     public function packages(array $packages): self
     {
         $clone = clone $this;
-        $clone->packages = array_values($packages);
+        $clone->packages = $packages;
 
         return $clone;
     }

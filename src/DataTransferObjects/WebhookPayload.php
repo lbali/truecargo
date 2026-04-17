@@ -21,6 +21,5 @@ final readonly class WebhookPayload
         public array $rawPayload = [],
         public ?string $rawSignature = null,
         public ?string $eventType = null,
-    ) {
-    }
+    ) {}
 }

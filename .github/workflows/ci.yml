@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-analysis:
+    name: Pint + PHPStan (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP kurulumu
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: simplexml, dom, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer bağımlılıklarını yükle
+        uses: ramsey/composer-install@v3
+
+      - name: Pint kod stili kontrolü
+        run: vendor/bin/pint --test
+
+      - name: PHPStan statik analiz (seviye 8, sıfır hata)
+        run: vendor/bin/phpstan analyse --memory-limit=512M --no-progress
+
+  tests:
+    name: Unit tests (PHP ${{ matrix.php }}, ${{ matrix.deps }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+        deps: ['highest', 'lowest']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP kurulumu
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: simplexml, dom, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer bağımlılıklarını yükle (${{ matrix.deps }})
+        uses: ramsey/composer-install@v3
+        with:
+          dependency-versions: ${{ matrix.deps }}
+
+      - name: PHPUnit
+        run: vendor/bin/phpunit --testsuite Unit
+
+  audit:
+    name: Composer audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP kurulumu
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+
+      - name: Composer bağımlılıklarını yükle
+        uses: ramsey/composer-install@v3
+
+      - name: Composer audit
+        run: composer audit

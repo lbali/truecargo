@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace TrueCargo\Tests;
 
+use Illuminate\Foundation\Application;
 use Orchestra\Testbench\TestCase as BaseTestCase;
+use TrueCargo\Facades\TrueCargo;
 use TrueCargo\Providers\TrueCargoServiceProvider;
 
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param  Application  $app
      * @return list<class-string>
      */
     protected function getPackageProviders($app): array
@@ -19,18 +21,18 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param  Application  $app
      * @return array<string, class-string>
      */
     protected function getPackageAliases($app): array
     {
         return [
-            'TrueCargo' => \TrueCargo\Facades\TrueCargo::class,
+            'TrueCargo' => TrueCargo::class,
         ];
     }
 
     /**
-     * @param  \Illuminate\Foundation\Application  $app
+     * @param  Application  $app
      */
     protected function defineEnvironment($app): void
     {

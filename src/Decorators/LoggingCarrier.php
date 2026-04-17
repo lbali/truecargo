@@ -16,6 +16,7 @@ use TrueCargo\DataTransferObjects\TrackingResult;
 use TrueCargo\DataTransferObjects\WebhookPayload;
 use TrueCargo\Enums\Carrier;
 use TrueCargo\Enums\ServiceType;
+use TrueCargo\Support\SensitiveDataRedactor;
 
 final class LoggingCarrier implements CarrierInterface, WebhookInterface
 {
@@ -53,10 +54,7 @@ final class LoggingCarrier implements CarrierInterface, WebhookInterface
 
             return $response;
         } catch (\Throwable $e) {
-            $this->logger->error('TrueCargo: createShipment başarısız', [
-                ...$context,
-                'exception' => $e->getMessage(),
-            ]);
+            $this->logException('createShipment', $context, $e);
 
             throw $e;
         }
@@ -92,10 +90,7 @@ final class LoggingCarrier implements CarrierInterface, WebhookInterface
 
             return $result;
         } catch (\Throwable $e) {
-            $this->logger->error('TrueCargo: track başarısız', [
-                ...$context,
-                'exception' => $e->getMessage(),
-            ]);
+            $this->logException('track', $context, $e);
 
             throw $e;
         }
@@ -122,10 +117,7 @@ final class LoggingCarrier implements CarrierInterface, WebhookInterface
 
             return $response;
         } catch (\Throwable $e) {
-            $this->logger->error('TrueCargo: getRate başarısız', [
-                ...$context,
-                'exception' => $e->getMessage(),
-            ]);
+            $this->logException('getRate', $context, $e);
 
             throw $e;
         }
@@ -140,13 +132,13 @@ final class LoggingCarrier implements CarrierInterface, WebhookInterface
      * @param  array<string, mixed>  $payload
      * @param  array<string, string|list<string>>  $headers
      */
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         if (! $this->inner instanceof WebhookInterface) {
             return false;
         }
 
-        return $this->inner->validateWebhookPayload($payload, $headers);
+        return $this->inner->validateWebhookPayload($payload, $headers, $rawBody);
     }
 
     /**
@@ -182,12 +174,27 @@ final class LoggingCarrier implements CarrierInterface, WebhookInterface
 
             return $response;
         } catch (\Throwable $e) {
-            $this->logger->error("TrueCargo: {$method} başarısız", [
-                ...$context,
-                'exception' => $e->getMessage(),
-            ]);
+            $this->logException($method, $context, $e);
 
             throw $e;
         }
+    }
+
+    /**
+     * Exception context'i SensitiveDataRedactor'dan geçirilerek log'a yazılır.
+     * Sağlayıcıdan gelen ham API gövdesi exception mesajlarının içinde olabilir;
+     * bu nedenle mesaj da maskeleme alanına alınır.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function logException(string $method, array $context, \Throwable $e): void
+    {
+        $safeContext = SensitiveDataRedactor::redact([
+            ...$context,
+            'exception' => $e->getMessage(),
+            'exception_class' => $e::class,
+        ]);
+
+        $this->logger->error("TrueCargo: {$method} başarısız", $safeContext);
     }
 }

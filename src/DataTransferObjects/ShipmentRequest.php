@@ -34,12 +34,6 @@ final readonly class ShipmentRequest
             throw new \InvalidArgumentException('En az bir paket gereklidir.');
         }
 
-        foreach ($this->packages as $package) {
-            if (! $package instanceof Package) {
-                throw new \InvalidArgumentException('Paketler Package örneği olmalıdır.');
-            }
-        }
-
         if ($this->paymentType === PaymentType::CashOnDelivery && $this->codAmount === null) {
             throw new \InvalidArgumentException('Kapıda ödeme için codAmount gereklidir.');
         }

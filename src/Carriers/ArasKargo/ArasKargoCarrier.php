@@ -36,11 +36,11 @@ final class ArasKargoCarrier extends AbstractCarrier implements WebhookInterface
      * @param  array<string, mixed>  $payload
      * @param  array<string, string|list<string>>  $headers
      */
-    public function validateWebhookPayload(array $payload, array $headers = []): bool
+    public function validateWebhookPayload(array $payload, array $headers = [], string $rawBody = ''): bool
     {
         $secret = $this->config['webhook_secret'] ?? null;
 
-        if ($secret === null) {
+        if (! is_string($secret) || $secret === '') {
             return false;
         }
 
@@ -49,12 +49,11 @@ final class ArasKargoCarrier extends AbstractCarrier implements WebhookInterface
             return false;
         }
 
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE);
-        if ($body === false) {
+        if ($rawBody === '') {
             return false;
         }
 
-        $expected = hash_hmac('sha256', $body, $secret);
+        $expected = hash_hmac('sha256', $rawBody, $secret);
 
         return hash_equals($expected, $signature);
     }
@@ -73,7 +72,7 @@ final class ArasKargoCarrier extends AbstractCarrier implements WebhookInterface
             trackingNumber: $trackingNumber,
             status: $this->mapStatus($statusCode),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers),
+            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
             rawPayload: $payload,
             eventType: $statusCode !== '' ? $statusCode : null,
         );

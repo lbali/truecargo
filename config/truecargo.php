@@ -37,6 +37,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ham Yanıt Saklama Güvenliği
+    |--------------------------------------------------------------------------
+    |
+    | `mask_raw_response` true ise raw_response sütununa yazmadan önce
+    | SensitiveDataRedactor devreye girer (PII ve kimlik alanları maskelenir).
+    | `store_raw_response` false ise raw_response hiç yazılmaz — en katı seçenek.
+    */
+
+    'mask_raw_response' => (bool) env('TRUECARGO_MASK_RAW_RESPONSE', true),
+    'store_raw_response' => (bool) env('TRUECARGO_STORE_RAW_RESPONSE', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Webhook Güvenliği
     |--------------------------------------------------------------------------
     */

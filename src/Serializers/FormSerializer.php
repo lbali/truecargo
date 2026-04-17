@@ -28,8 +28,12 @@ final class FormSerializer implements SerializerInterface
         $result = [];
         parse_str($body, $result);
 
-        /** @var array<string, mixed> $result */
-        return $result;
+        $stringKeyed = [];
+        foreach ($result as $key => $value) {
+            $stringKeyed[(string) $key] = $value;
+        }
+
+        return $stringKeyed;
     }
 
     public function contentType(): string
