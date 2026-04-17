@@ -55,7 +55,9 @@ final class KolayGelsinCarrier extends AbstractCarrier implements WebhookInterfa
             trackingNumber: (string) ($payload['trackingNumber'] ?? ''),
             status: $this->mapStatus((string) ($payload['status'] ?? '')),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
+            // signatureValid controller tarafından override edilir — bu sınıf
+            // raw body'ye erişmediği için varsayılan olarak false.
+            signatureValid: false,
             rawPayload: $payload,
         );
     }

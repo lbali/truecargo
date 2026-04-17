@@ -72,7 +72,9 @@ final class ArasKargoCarrier extends AbstractCarrier implements WebhookInterface
             trackingNumber: $trackingNumber,
             status: $this->mapStatus($statusCode),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
+            // signatureValid controller tarafından override edilir — bu sınıf
+            // raw body'ye erişmediği için varsayılan olarak false.
+            signatureValid: false,
             rawPayload: $payload,
             eventType: $statusCode !== '' ? $statusCode : null,
         );

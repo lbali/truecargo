@@ -53,7 +53,9 @@ final class PttKargoCarrier extends AbstractCarrier implements WebhookInterface
             trackingNumber: (string) ($payload['ShipmentNo'] ?? $payload['trackingNumber'] ?? ''),
             status: $this->mapStatus((string) ($payload['StatusCode'] ?? '')),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
+            // signatureValid controller tarafından override edilir — bu sınıf
+            // raw body'ye erişmediği için varsayılan olarak false.
+            signatureValid: false,
             rawPayload: $payload,
         );
     }

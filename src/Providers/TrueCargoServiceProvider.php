@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TrueCargo\Providers;
 
 use GuzzleHttp\Client;
+use Illuminate\Contracts\Events\Dispatcher as LaravelDispatcher;
 use Illuminate\Support\ServiceProvider;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Client\ClientInterface;
@@ -15,6 +16,7 @@ use TrueCargo\Contracts\ShipmentRepositoryInterface;
 use TrueCargo\Factory\CarrierFactory;
 use TrueCargo\Repositories\EloquentShipmentRepository;
 use TrueCargo\Repositories\NullShipmentRepository;
+use TrueCargo\Support\LaravelEventDispatcherAdapter;
 use TrueCargo\TrueCargoManager;
 
 /**
@@ -31,6 +33,14 @@ final class TrueCargoServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../../config/truecargo.php', 'truecargo');
 
         $this->app->singleton(CarrierFactory::class);
+
+        // Laravel event dispatcher'ını PSR-14 arayüzüne uyarla (bağlı değilse).
+        // Böylece Laravel uygulamalarında `Event::listen()` ve `Event::fake()` çalışır.
+        if (! $this->app->bound(EventDispatcherInterface::class) && $this->app->bound(LaravelDispatcher::class)) {
+            $this->app->bind(EventDispatcherInterface::class, function ($app) {
+                return new LaravelEventDispatcherAdapter($app->make(LaravelDispatcher::class));
+            });
+        }
 
         if (! $this->app->bound(ClientInterface::class)) {
             $this->app->bind(ClientInterface::class, function () {

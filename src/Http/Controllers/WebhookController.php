@@ -7,7 +7,6 @@ namespace TrueCargo\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use TrueCargo\Contracts\WebhookInterface;
 use TrueCargo\DataTransferObjects\WebhookPayload;
 use TrueCargo\Events\WebhookReceived;
@@ -31,7 +30,6 @@ final class WebhookController extends Controller
         Request $request,
         TrueCargoManager $manager,
         string $carrier,
-        ?EventDispatcherInterface $events = null,
     ): JsonResponse {
         $carrierInstance = $manager->carrier($carrier);
 
@@ -68,18 +66,24 @@ final class WebhookController extends Controller
 
         // Event dispatch ÖNCESİ rawPayload maskelenir — PII ve kimlik alanları
         // downstream dinleyicilere ham geçmez.
+        //
+        // `signatureValid` burada true olarak sabitlenir: imza doğrulaması
+        // yukarıda raw body ile zaten yapıldı ve başarısız olsaydı 401 dönerdik.
+        // parseWebhookPayload() raw body'ye erişemediği için kendi içinde
+        // güvenilir bir signatureValid değeri üretemez; doğrulamanın otorite
+        // noktası bu controller'dır.
         $safePayload = new WebhookPayload(
             carrier: $parsed->carrier,
             trackingNumber: $parsed->trackingNumber,
             status: $parsed->status,
             receivedAt: $parsed->receivedAt,
-            signatureValid: $parsed->signatureValid,
+            signatureValid: true,
             rawPayload: SensitiveDataRedactor::redact($parsed->rawPayload),
             rawSignature: null,
             eventType: $parsed->eventType,
         );
 
-        $events?->dispatch(new WebhookReceived($safePayload));
+        $manager->dispatchEvent(new WebhookReceived($safePayload));
 
         return new JsonResponse(
             [

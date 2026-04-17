@@ -51,7 +51,9 @@ final class MngKargoCarrier extends AbstractCarrier implements WebhookInterface
             trackingNumber: (string) ($payload['trackingNumber'] ?? ''),
             status: $this->mapStatus((string) ($payload['statusCode'] ?? '')),
             receivedAt: new \DateTimeImmutable,
-            signatureValid: $this->validateWebhookPayload($payload, $headers, ''),
+            // signatureValid controller tarafından override edilir — bu sınıf
+            // raw body'ye erişmediği için varsayılan olarak false.
+            signatureValid: false,
             rawPayload: $payload,
         );
     }
