@@ -1,0 +1,9 @@
+{
+    "ShippingOrderResult": {
+        "outResult": "0",
+        "outText": "Başarılı",
+        "cargoKey": "REF123456",
+        "cargoTrackingNumber": "YK1234567890",
+        "trackingNumber": "YK1234567890"
+    }
+}

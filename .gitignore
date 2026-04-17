@@ -1,0 +1,13 @@
+/vendor/
+/node_modules/
+package-lock.json
+.phpunit.cache/
+.phpunit.result.cache
+composer.lock
+.env
+.DS_Store
+*.swp
+*.swo
+coverage/
+.idea/
+.vscode/

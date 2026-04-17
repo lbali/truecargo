@@ -1,0 +1,8 @@
+{
+    "ShippingOrderResult": {
+        "outResult": "-1",
+        "errCode": "E_VALIDATION",
+        "errMessage": "Geçersiz alıcı adresi.",
+        "outText": "Alıcı adresi zorunludur."
+    }
+}

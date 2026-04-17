@@ -1,0 +1,80 @@
+{
+    "name": "lbali/truecargo",
+    "description": "Tüm Türk kargo sağlayıcılarını tek bir birleşik API altında toplayan, framework-bağımsız PHP paketi.",
+    "keywords": ["laravel", "kargo", "cargo", "shipping", "turkey", "yurtici", "aras", "mng", "ptt", "surat", "hepsijet", "trendyol-express", "sendeo", "ups"],
+    "license": "MIT",
+    "type": "library",
+    "homepage": "https://github.com/lbali/truecargo",
+    "authors": [
+        {
+            "name": "Levent Bali",
+            "email": "leventbali@gmail.com",
+            "homepage": "https://github.com/lbali"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/lbali/truecargo/issues",
+        "source": "https://github.com/lbali/truecargo"
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-simplexml": "*",
+        "ext-dom": "*",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/log": "^3.0",
+        "psr/simple-cache": "^3.0",
+        "psr/event-dispatcher": "^1.0"
+    },
+    "suggest": {
+        "guzzlehttp/guzzle": "PSR-18 HTTP istemci uygulaması (başka bir PSR-18 istemci yoksa gerekli)",
+        "guzzlehttp/psr7": "PSR-7/PSR-17 uygulaması (istek oluşturma fallback olarak kullanılır)",
+        "illuminate/support": "Laravel entegrasyonu için gerekli (ServiceProvider, Facade, config)",
+        "illuminate/routing": "Laravel webhook route yönetimi için gerekli",
+        "illuminate/database": "Eloquent tabanlı gönderi deposu için gerekli",
+        "symfony/cache": "Symfony projeleri için PSR-16 önbellek uygulaması",
+        "symfony/event-dispatcher": "Symfony projeleri için PSR-14 olay dağıtıcısı"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0",
+        "phpunit/phpunit": "^11.0",
+        "phpstan/phpstan": "^2.0",
+        "laravel/pint": "^1.0",
+        "mockery/mockery": "^1.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "TrueCargo\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "TrueCargo\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse",
+        "lint": "pint",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "TrueCargo\\Providers\\TrueCargoServiceProvider"
+            ],
+            "aliases": {
+                "TrueCargo": "TrueCargo\\Facades\\TrueCargo"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

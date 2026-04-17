@@ -1,0 +1,35 @@
+{
+    "ShippingOrderResult": {
+        "outResult": "0",
+        "operationStatus": "500",
+        "deliveredDate": "2026-04-10 14:23:00",
+        "receiverName": "Ahmet Yılmaz",
+        "shippingDeliveryDetailVO": [
+            {
+                "operationTime": "2026-04-08 09:00:00",
+                "operationStatus": "100",
+                "operationMessage": "Gönderi teslim alındı",
+                "unitName": "İstanbul Maslak Şubesi"
+            },
+            {
+                "operationTime": "2026-04-09 03:15:00",
+                "operationStatus": "200",
+                "operationMessage": "Transfer merkezinde",
+                "unitName": "Ankara Transfer Merkezi"
+            },
+            {
+                "operationTime": "2026-04-10 08:30:00",
+                "operationStatus": "400",
+                "operationMessage": "Dağıtıma çıktı",
+                "unitName": "Ankara Çankaya Şubesi"
+            },
+            {
+                "operationTime": "2026-04-10 14:23:00",
+                "operationStatus": "500",
+                "operationMessage": "Teslim edildi",
+                "unitName": "Ankara Çankaya Şubesi",
+                "receiverName": "Ahmet Yılmaz"
+            }
+        ]
+    }
+}
