@@ -9,9 +9,10 @@ use TrueCargo\ValueObjects\Package;
 
 final class PackageValidator implements ValidatorInterface
 {
-    private const float MAX_SINGLE_WEIGHT_KG = 100.0;
+    // Tipli sınıf sabitleri PHP 8.3 ister; paket ^8.2 desteklediği için tipsiz.
+    private const MAX_SINGLE_WEIGHT_KG = 100.0;
 
-    private const float MAX_SINGLE_DIMENSION_CM = 200.0;
+    private const MAX_SINGLE_DIMENSION_CM = 200.0;
 
     /**
      * @param  array<string, mixed>  $data
@@ -20,6 +21,7 @@ final class PackageValidator implements ValidatorInterface
     public function validate(array $data): array
     {
         $packages = $data['packages'] ?? null;
+        /** @var array<string, list<string>> $errors */
         $errors = [];
 
         if (! is_array($packages) || $packages === []) {
