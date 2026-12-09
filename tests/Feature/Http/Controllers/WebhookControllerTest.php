@@ -171,4 +171,56 @@ final class WebhookControllerTest extends TestCase
         $response->assertStatus(403);
         Event::assertNotDispatched(WebhookReceived::class);
     }
+
+    #[Test]
+    public function bilinmeyen_sağlayıcı_404_döner(): void
+    {
+        Event::fake([WebhookReceived::class]);
+
+        $response = $this->call(
+            method: 'POST',
+            uri: '/truecargo/webhook/olmayan_kargo',
+            parameters: [],
+            cookies: [],
+            files: [],
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: '{}',
+        );
+
+        $response->assertStatus(404);
+        $response->assertJson(['success' => false]);
+        Event::assertNotDispatched(WebhookReceived::class);
+    }
+
+    #[Test]
+    public function boş_kimlik_bilgili_yurtiçi_webhook_401_döner(): void
+    {
+        Event::fake([WebhookReceived::class]);
+
+        config()->set('truecargo.carriers.yurtici_bos', [
+            'driver' => 'yurtici',
+            'endpoint' => 'https://test.example.com',
+            'username' => 'u',
+            'password' => 'p',
+            'webhook_user' => '',
+            'webhook_password' => '',
+        ]);
+        $this->app->forgetInstance(TrueCargoManager::class);
+
+        $response = $this->call(
+            method: 'POST',
+            uri: '/truecargo/webhook/yurtici_bos',
+            parameters: [],
+            cookies: [],
+            files: [],
+            server: [
+                'HTTP_AUTHORIZATION' => 'Basic '.base64_encode(':'),
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            content: (string) json_encode(['trackingNumber' => 'YK1', 'statusCode' => '500']),
+        );
+
+        $response->assertStatus(401);
+        Event::assertNotDispatched(WebhookReceived::class);
+    }
 }

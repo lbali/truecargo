@@ -28,7 +28,13 @@ final class EloquentShipmentRepository implements ShipmentRepositoryInterface
         private readonly bool $storeRawResponse = true,
     ) {}
 
-    public function persist(ShipmentResponse $response): void
+    /**
+     * @param  string|null  $referenceNumber  Gönderinin sipariş/referans numarası.
+     *                                        ShipmentResponse bunu taşımadığı için
+     *                                        isteğe bağlı olarak ayrıca verilir;
+     *                                        null ise mevcut değer korunur.
+     */
+    public function persist(ShipmentResponse $response, ?string $referenceNumber = null): void
     {
         if ($response->trackingNumber === null) {
             return;
@@ -45,6 +51,10 @@ final class EloquentShipmentRepository implements ShipmentRepositoryInterface
             'error_message' => $response->errorMessage,
             'label_url' => $response->labelUrl,
         ];
+
+        if ($referenceNumber !== null) {
+            $attributes['reference_number'] = $referenceNumber;
+        }
 
         if ($this->storeRawResponse) {
             $attributes['raw_response'] = $this->maskRawResponse

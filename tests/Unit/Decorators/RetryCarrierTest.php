@@ -65,6 +65,41 @@ final class RetryCarrierTest extends TestCase
     }
 
     #[Test]
+    public function dört_yüzlü_istemci_hatası_retry_edilmez(): void
+    {
+        $inner = $this->createMock(CarrierInterface::class);
+        $inner->expects($this->once())
+            ->method('track')
+            ->willThrowException(CarrierException::httpError('Test', 401, 'Yetkisiz'));
+
+        $decorator = new RetryCarrier($inner, maxAttempts: 3, delayMs: 0);
+
+        $this->expectException(CarrierException::class);
+        $this->expectExceptionCode(401);
+        $decorator->track('YK1234567890');
+    }
+
+    #[Test]
+    public function sunucu_hatası_ve_429_retry_edilir(): void
+    {
+        foreach ([503, 429, 408] as $status) {
+            $inner = $this->createMock(CarrierInterface::class);
+            $inner->expects($this->exactly(2))
+                ->method('track')
+                ->willThrowException(CarrierException::httpError('Test', $status, 'Geçici'));
+
+            $decorator = new RetryCarrier($inner, maxAttempts: 2, delayMs: 0);
+
+            try {
+                $decorator->track('YK1234567890');
+                $this->fail('Exception bekleniyordu.');
+            } catch (CarrierException $e) {
+                $this->assertSame($status, $e->getCode());
+            }
+        }
+    }
+
+    #[Test]
     public function track_başarılı_deneme_sonrası_değer_döner(): void
     {
         $expected = new TrackingResult(

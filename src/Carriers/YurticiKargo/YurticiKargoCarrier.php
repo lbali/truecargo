@@ -44,7 +44,10 @@ final class YurticiKargoCarrier extends AbstractCarrier implements WebhookInterf
         $expectedUser = $this->config['webhook_user'] ?? null;
         $expectedPass = $this->config['webhook_password'] ?? null;
 
-        if ($expectedUser === null || $expectedPass === null) {
+        // Boş kimlik bilgisi "yapılandırılmamış" sayılır; aksi halde
+        // `Basic Og==` (":") başlığı boş kullanıcı/şifreyle eşleşip geçer.
+        if (! is_string($expectedUser) || $expectedUser === ''
+            || ! is_string($expectedPass) || $expectedPass === '') {
             return false;
         }
 
@@ -103,7 +106,7 @@ final class YurticiKargoCarrier extends AbstractCarrier implements WebhookInterf
                 'receiverDistrict' => $request->recipient->address->district,
                 'receiverCity' => $request->recipient->address->city,
                 'emailAddress' => $request->recipient->email ?? '',
-                'taxOfficeId' => $request->recipient->taxNumber ?? '',
+                'taxOfficeId' => $request->recipient->taxOfficeId ?? '',
                 'taxNumber' => $request->recipient->taxNumber ?? '',
                 'cargoCount' => $request->totalPackageCount(),
                 'ttInvoiceAmount' => $request->codAmount?->toDecimal() ?? '0.00',

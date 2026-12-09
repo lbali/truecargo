@@ -12,7 +12,9 @@ return new class extends Migration
     {
         Schema::create('truecargo_shipments', function (Blueprint $table) {
             $table->id();
-            $table->string('reference_number')->index();
+            // ShipmentResponse referans numarası taşımaz; persist() bunu yalnızca
+            // çağıran açıkça verirse yazabilir. Bu yüzden boş bırakılabilir.
+            $table->string('reference_number')->nullable()->index();
             $table->string('tracking_number')->nullable()->index();
             $table->string('carrier', 50)->index();
             $table->string('carrier_reference_id')->nullable()->index();

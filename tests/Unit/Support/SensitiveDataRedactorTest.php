@@ -62,4 +62,31 @@ final class SensitiveDataRedactorTest extends TestCase
         $this->assertSame('YK1234567890', $result['tracking_number']);
         $this->assertSame('delivered', $result['status']);
     }
+
+    #[Test]
+    public function metin_içindeki_xml_json_ve_form_kimlikleri_maskelenir(): void
+    {
+        $text = 'Yurtiçi Kargo HTTP 500 ile yanıt verdi: <wsUserName>firma</wsUserName>'
+            .'<wsPassword>CokGizliSifre123</wsPassword> {"apiKey":"ak_live_abcdef123456",'
+            .'"receiverPhone1":"05551234567"} password=duzMetinSifre&x=1 '
+            .'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig ahmet.yilmaz@example.com';
+
+        $redacted = SensitiveDataRedactor::redactString($text);
+
+        foreach (['CokGizliSifre123', 'ak_live_abcdef123456', '05551234567', 'duzMetinSifre',
+            'eyJhbGciOiJIUzI1NiJ9.payload.sig', 'ahmet.yilmaz@example.com'] as $secret) {
+            $this->assertStringNotContainsString($secret, $redacted);
+        }
+
+        $this->assertStringContainsString('<wsUserName>firma</wsUserName>', $redacted);
+        $this->assertStringContainsString('HTTP 500', $redacted);
+    }
+
+    #[Test]
+    public function hassas_veri_olmayan_metin_değişmez(): void
+    {
+        $text = 'Aras Kargo sağlayıcısından beklenmeyen yanıt: <ResultCode>-1</ResultCode>';
+
+        $this->assertSame($text, SensitiveDataRedactor::redactString($text));
+    }
 }

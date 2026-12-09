@@ -10,6 +10,7 @@ use TrueCargo\DataTransferObjects\TrackingEvent;
 use TrueCargo\DataTransferObjects\TrackingResult;
 use TrueCargo\Enums\Carrier;
 use TrueCargo\Enums\ShipmentStatus;
+use TrueCargo\Support\SoapFault;
 
 final class YurticiKargoResponseParser implements ResponseParserInterface
 {
@@ -18,8 +19,13 @@ final class YurticiKargoResponseParser implements ResponseParserInterface
      */
     public function parseShipmentResponse(array $rawResponse): ShipmentResponse
     {
+        $failure = $this->detectFailure($rawResponse);
+        if ($failure !== null) {
+            return $failure;
+        }
+
         $outResult = $this->extractOut($rawResponse);
-        $errCode = (string) ($outResult['outResult'] ?? $outResult['errCode'] ?? '0');
+        $errCode = (string) $this->resultCode($outResult);
         $success = $errCode === '0' || $errCode === 'OK';
 
         return new ShipmentResponse(
@@ -40,8 +46,13 @@ final class YurticiKargoResponseParser implements ResponseParserInterface
      */
     public function parseCancelResponse(array $rawResponse): ShipmentResponse
     {
+        $failure = $this->detectFailure($rawResponse);
+        if ($failure !== null) {
+            return $failure;
+        }
+
         $outResult = $this->extractOut($rawResponse);
-        $errCode = (string) ($outResult['outResult'] ?? $outResult['errCode'] ?? '0');
+        $errCode = (string) $this->resultCode($outResult);
         $success = $errCode === '0' || $errCode === 'OK';
 
         return new ShipmentResponse(
@@ -61,8 +72,9 @@ final class YurticiKargoResponseParser implements ResponseParserInterface
     public function parseTrackingResponse(array $rawResponse, string $trackingNumber): TrackingResult
     {
         $outResult = $this->extractOut($rawResponse);
-        $errCode = (string) ($outResult['outResult'] ?? $outResult['errCode'] ?? '0');
-        $found = $errCode === '0' || $errCode === 'OK';
+        $errCode = $this->resultCode($outResult);
+        $found = SoapFault::detect($rawResponse) === null
+            && ($errCode === '0' || $errCode === 'OK');
 
         $events = [];
         $rawEvents = $outResult['shippingDeliveryDetailVO'] ?? $outResult['events'] ?? [];
@@ -98,6 +110,52 @@ final class YurticiKargoResponseParser implements ResponseParserInterface
                 : null,
             rawResponse: $rawResponse,
         );
+    }
+
+    /**
+     * SOAP Fault veya sonuç kodu taşımayan (tanınmayan) yanıtı başarısız sayar.
+     * Sonuç kodu yokken başarı varsaymak, sağlayıcı hata döndürdüğünde gönderinin
+     * oluşmuş gibi görünmesine yol açar.
+     *
+     * @param  array<string, mixed>  $rawResponse
+     */
+    private function detectFailure(array $rawResponse): ?ShipmentResponse
+    {
+        $fault = SoapFault::detect($rawResponse);
+
+        if ($fault !== null) {
+            return new ShipmentResponse(
+                success: false,
+                carrier: Carrier::Yurtici,
+                status: ShipmentStatus::Failed,
+                errorCode: $fault['code'],
+                errorMessage: 'Yurtiçi Kargo SOAP Fault döndürdü: '.$fault['message'],
+                rawResponse: $rawResponse,
+            );
+        }
+
+        if ($this->resultCode($this->extractOut($rawResponse)) === null) {
+            return new ShipmentResponse(
+                success: false,
+                carrier: Carrier::Yurtici,
+                status: ShipmentStatus::Failed,
+                errorCode: 'UNRECOGNIZED_RESPONSE',
+                errorMessage: 'Yurtiçi Kargo yanıtında sonuç kodu (outResult/errCode) bulunamadı; yanıt tanınmadı.',
+                rawResponse: $rawResponse,
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $outResult
+     */
+    private function resultCode(array $outResult): ?string
+    {
+        $code = $outResult['outResult'] ?? $outResult['errCode'] ?? null;
+
+        return is_scalar($code) && (string) $code !== '' ? (string) $code : null;
     }
 
     /**

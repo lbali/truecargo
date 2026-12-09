@@ -14,6 +14,7 @@ final readonly class Recipient
         public ?string $taxNumber = null,
         public ?string $companyName = null,
         public ?string $nationalId = null,
+        public ?string $taxOfficeId = null,
     ) {
         if (trim($this->name) === '') {
             throw new \InvalidArgumentException('Alıcı adı boş olamaz.');
@@ -45,6 +46,7 @@ final readonly class Recipient
             'taxNumber' => $this->taxNumber !== null ? '***MASKELİ***' : null,
             'companyName' => $this->companyName,
             'nationalId' => $this->nationalId !== null ? '***MASKELİ***' : null,
+            'taxOfficeId' => $this->taxOfficeId,
         ];
     }
 

@@ -23,7 +23,8 @@ use TrueCargo\Exceptions\CarrierException;
  * ÖNEMLİ: createShipment() idempotent DEĞİLDİR — aynı istek tekrarlandığında
  * sağlayıcıda çift gönderi oluşabilir. Bu sebeple yalnızca okuma işlemleri
  * (track, getRate) yeniden denenir. cancelShipment sağlayıcıya göre değişir
- * (çoğunda idempotent), bu yüzden varsayılan olarak denenmez.
+ * (çoğunda idempotent), bu yüzden varsayılan olarak denenmez. 4xx istemci
+ * hataları (408 ve 429 hariç) hiç yeniden denenmez.
  */
 final class RetryCarrier implements CarrierInterface, WebhookInterface
 {
@@ -118,6 +119,10 @@ final class RetryCarrier implements CarrierInterface, WebhookInterface
             try {
                 return $operation();
             } catch (CarrierException $e) {
+                if (! $this->isRetryable($e)) {
+                    throw $e;
+                }
+
                 $lastException = $e;
                 $attempts++;
 
@@ -130,5 +135,21 @@ final class RetryCarrier implements CarrierInterface, WebhookInterface
         // maxAttempts >= 1 yapıcıda zorunlu → döngü en az bir kez çalışır →
         // buraya ulaştıysak kesinlikle yakalanmış bir exception var.
         throw $lastException;
+    }
+
+    /**
+     * Yalnızca geçici hatalar yeniden denenir: ağ/bağlantı hataları (HTTP kodu
+     * taşımaz, code = 0), 5xx, 408 Request Timeout ve 429 Too Many Requests.
+     * Diğer 4xx yanıtları istemci hatasıdır; tekrar denemek sonucu değiştirmez.
+     */
+    private function isRetryable(CarrierException $e): bool
+    {
+        $status = $e->getCode();
+
+        if ($status < 400 || $status > 499) {
+            return true;
+        }
+
+        return $status === 408 || $status === 429;
     }
 }

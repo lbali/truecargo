@@ -11,6 +11,7 @@ use TrueCargo\Contracts\WebhookInterface;
 use TrueCargo\DataTransferObjects\WebhookPayload;
 use TrueCargo\Events\WebhookReceived;
 use TrueCargo\Exceptions\CarrierException;
+use TrueCargo\Exceptions\InvalidConfigurationException;
 use TrueCargo\Support\SensitiveDataRedactor;
 use TrueCargo\TrueCargoManager;
 
@@ -31,7 +32,20 @@ final class WebhookController extends Controller
         TrueCargoManager $manager,
         string $carrier,
     ): JsonResponse {
-        $carrierInstance = $manager->carrier($carrier);
+        try {
+            $carrierInstance = $manager->carrier($carrier);
+        } catch (InvalidConfigurationException $e) {
+            // Yapılandırılmamış {carrier} değeri istemci hatasıdır: 500 yerine 404.
+            // Diğer yapılandırma hataları sunucu tarafında kalır ve yeniden fırlatılır.
+            if ($e->carrierErrorCode !== 'CARRIER_NOT_CONFIGURED') {
+                throw $e;
+            }
+
+            return new JsonResponse(
+                ['success' => false, 'error' => 'Sağlayıcı bulunamadı.'],
+                404,
+            );
+        }
 
         if (! $carrierInstance instanceof WebhookInterface) {
             return new JsonResponse(

@@ -29,7 +29,9 @@ final class PttKargoCarrier extends AbstractCarrier implements WebhookInterface
         $user = $this->config['webhook_user'] ?? null;
         $pass = $this->config['webhook_password'] ?? null;
 
-        if (! is_string($user) || ! is_string($pass)) {
+        // Boş kimlik bilgisi "yapılandırılmamış" sayılır; aksi halde
+        // `Basic Og==` (":") başlığı boş kullanıcı/şifreyle eşleşip geçer.
+        if (! is_string($user) || $user === '' || ! is_string($pass) || $pass === '') {
             return false;
         }
 
