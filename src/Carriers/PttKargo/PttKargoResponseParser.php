@@ -10,12 +10,18 @@ use TrueCargo\DataTransferObjects\TrackingEvent;
 use TrueCargo\DataTransferObjects\TrackingResult;
 use TrueCargo\Enums\Carrier;
 use TrueCargo\Enums\ShipmentStatus;
+use TrueCargo\Support\SoapFault;
 
 final class PttKargoResponseParser implements ResponseParserInterface
 {
     public function parseShipmentResponse(array $rawResponse): ShipmentResponse
     {
-        $code = (string) ($rawResponse['ResultCode'] ?? $rawResponse['resultCode'] ?? '0');
+        $failure = $this->detectFailure($rawResponse);
+        if ($failure !== null) {
+            return $failure;
+        }
+
+        $code = (string) $this->resultCode($rawResponse);
         $success = in_array($code, ['0', '1', 'OK'], true);
 
         return new ShipmentResponse(
@@ -33,7 +39,12 @@ final class PttKargoResponseParser implements ResponseParserInterface
 
     public function parseCancelResponse(array $rawResponse): ShipmentResponse
     {
-        $code = (string) ($rawResponse['ResultCode'] ?? '0');
+        $failure = $this->detectFailure($rawResponse);
+        if ($failure !== null) {
+            return $failure;
+        }
+
+        $code = (string) $this->resultCode($rawResponse);
         $success = in_array($code, ['0', '1', 'OK'], true);
 
         return new ShipmentResponse(
@@ -67,13 +78,59 @@ final class PttKargoResponseParser implements ResponseParserInterface
         }
 
         return new TrackingResult(
-            found: isset($rawResponse['ShipmentNo']),
+            found: isset($rawResponse['ShipmentNo']) && SoapFault::detect($rawResponse) === null,
             carrier: Carrier::Ptt,
             trackingNumber: $trackingNumber,
             currentStatus: $this->mapStatus((string) ($rawResponse['Status'] ?? '')),
             events: $events,
             rawResponse: $rawResponse,
         );
+    }
+
+    /**
+     * SOAP Fault veya sonuç kodu taşımayan (tanınmayan) yanıtı başarısız sayar.
+     * Sonuç kodu yokken başarı varsaymak, sağlayıcı hata döndürdüğünde gönderinin
+     * oluşmuş gibi görünmesine yol açar.
+     *
+     * @param  array<string, mixed>  $rawResponse
+     */
+    private function detectFailure(array $rawResponse): ?ShipmentResponse
+    {
+        $fault = SoapFault::detect($rawResponse);
+
+        if ($fault !== null) {
+            return new ShipmentResponse(
+                success: false,
+                carrier: Carrier::Ptt,
+                status: ShipmentStatus::Failed,
+                errorCode: $fault['code'],
+                errorMessage: 'PTT Kargo SOAP Fault döndürdü: '.$fault['message'],
+                rawResponse: $rawResponse,
+            );
+        }
+
+        if ($this->resultCode($rawResponse) === null) {
+            return new ShipmentResponse(
+                success: false,
+                carrier: Carrier::Ptt,
+                status: ShipmentStatus::Failed,
+                errorCode: 'UNRECOGNIZED_RESPONSE',
+                errorMessage: 'PTT Kargo yanıtında sonuç kodu (ResultCode) bulunamadı; yanıt tanınmadı.',
+                rawResponse: $rawResponse,
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $rawResponse
+     */
+    private function resultCode(array $rawResponse): ?string
+    {
+        $code = $rawResponse['ResultCode'] ?? $rawResponse['resultCode'] ?? null;
+
+        return is_scalar($code) && (string) $code !== '' ? (string) $code : null;
     }
 
     private function parseDate(string $date): \DateTimeImmutable

@@ -183,17 +183,19 @@ final class LoggingCarrier implements CarrierInterface, WebhookInterface
     /**
      * Exception context'i SensitiveDataRedactor'dan geçirilerek log'a yazılır.
      * Sağlayıcıdan gelen ham API gövdesi exception mesajlarının içinde olabilir;
-     * bu nedenle mesaj da maskeleme alanına alınır.
+     * bu nedenle mesaj metni de SensitiveDataRedactor::redactString() ile maskelenir.
      *
      * @param  array<string, mixed>  $context
      */
     private function logException(string $method, array $context, \Throwable $e): void
     {
+        // redact() anahtar tabanlıdır, mesaj metnine dokunmaz; mesajın kendisi
+        // redactString() ile ayrıca maskelenir.
         $safeContext = SensitiveDataRedactor::redact([
             ...$context,
-            'exception' => $e->getMessage(),
             'exception_class' => $e::class,
         ]);
+        $safeContext['exception'] = SensitiveDataRedactor::redactString($e->getMessage());
 
         $this->logger->error("TrueCargo: {$method} başarısız", $safeContext);
     }

@@ -89,4 +89,46 @@ final class ArasKargoResponseParserTest extends TestCase
 
         $this->assertSame(ShipmentStatus::Unknown, $result->currentStatus);
     }
+
+    #[Test]
+    public function boş_yanıt_başarılı_sayılmaz(): void
+    {
+        $parser = new ArasKargoResponseParser;
+
+        $response = $parser->parseShipmentResponse([]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertSame(ShipmentStatus::Failed, $response->status);
+        $this->assertSame('UNRECOGNIZED_RESPONSE', $response->errorCode);
+        $this->assertNull($response->trackingNumber);
+    }
+
+    #[Test]
+    public function soap_12_fault_yanıtı_hata_olarak_ayrıştırılır(): void
+    {
+        $parser = new ArasKargoResponseParser;
+
+        $response = $parser->parseShipmentResponse([
+            'Fault' => [
+                'Code' => ['Value' => 'env:Sender'],
+                'Reason' => ['Text' => 'Geçersiz istek'],
+            ],
+        ]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertSame('env:Sender', $response->errorCode);
+        $this->assertStringContainsString('Geçersiz istek', (string) $response->errorMessage);
+    }
+
+    #[Test]
+    public function boş_iptal_ve_takip_yanıtı_başarılı_sayılmaz(): void
+    {
+        $parser = new ArasKargoResponseParser;
+
+        $cancel = $parser->parseCancelResponse(['Unexpected' => 'x']);
+
+        $this->assertFalse($cancel->isSuccessful());
+        $this->assertSame('UNRECOGNIZED_RESPONSE', $cancel->errorCode);
+        $this->assertFalse($parser->parseTrackingResponse([], 'AR1')->found);
+    }
 }

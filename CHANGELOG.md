@@ -4,6 +4,17 @@ Bu proje [Semantic Versioning](https://semver.org/lang/tr/) kurallarını takip 
 
 ## [Yayınlanmamış]
 
+### Düzeltilenler
+
+- Yurtiçi, Aras ve PTT yanıt ayrıştırıcıları sonuç kodu olmayan ya da SOAP Fault içeren yanıtı artık başarılı saymıyor. Bu durumda `UNRECOGNIZED_RESPONSE` veya Fault kodu ile başarısız `ShipmentResponse` dönüyor.
+- `XmlSerializer`, ad alanlı (`soap:` önekli) SOAP Fault'u yakalayıp `['Fault' => [...]]` olarak döndürüyor.
+- `truecargo_shipments.reference_number` sütunu boş bırakılabilir oldu; `EloquentShipmentRepository::persist()` artık NOT NULL hatası vermiyor. İsteğe bağlı ikinci parametreyle referans numarası da yazılabiliyor.
+- Yurtiçi ve PTT webhook doğrulaması boş kullanıcı adı veya şifreyle yapılandırıldığında isteği reddediyor.
+- `WebhookController`, yapılandırılmamış `{carrier}` için 500 yerine 404 dönüyor.
+- `LoggingCarrier` exception mesajını `SensitiveDataRedactor::redactString()` ile maskeleyerek logluyor.
+- Yurtiçi `taxOfficeId` alanına vergi numarası yerine `Recipient::$taxOfficeId` gönderiliyor.
+- `RetryCarrier` 4xx istemci hatalarını (408 ve 429 hariç) yeniden denemiyor.
+
 ## [0.1.0-beta] — 2026-04-17
 
 ### Eklenenler

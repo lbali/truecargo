@@ -11,7 +11,7 @@ use TrueCargo\Enums\ServiceType;
 use TrueCargo\Enums\ShipmentStatus;
 
 /**
- * @property string $reference_number
+ * @property string|null $reference_number
  * @property string|null $tracking_number
  * @property Carrier $carrier
  * @property ShipmentStatus $status

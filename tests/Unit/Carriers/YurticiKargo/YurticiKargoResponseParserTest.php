@@ -59,6 +59,70 @@ final class YurticiKargoResponseParserTest extends TestCase
         $this->assertSame(ShipmentStatus::Delivered, $latest->status);
     }
 
+    #[Test]
+    public function boş_yanıt_başarılı_sayılmaz(): void
+    {
+        $parser = new YurticiKargoResponseParser;
+
+        $response = $parser->parseShipmentResponse([]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertSame(ShipmentStatus::Failed, $response->status);
+        $this->assertSame('UNRECOGNIZED_RESPONSE', $response->errorCode);
+        $this->assertNull($response->trackingNumber);
+        $this->assertStringContainsString('sonuç kodu', (string) $response->errorMessage);
+    }
+
+    #[Test]
+    public function sonuç_kodu_olmayan_anlamsız_yanıt_başarılı_sayılmaz(): void
+    {
+        $parser = new YurticiKargoResponseParser;
+
+        $response = $parser->parseShipmentResponse(['html' => ['body' => 'Service Unavailable']]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertSame('UNRECOGNIZED_RESPONSE', $response->errorCode);
+    }
+
+    #[Test]
+    public function soap_fault_yanıtı_hata_olarak_ayrıştırılır(): void
+    {
+        $parser = new YurticiKargoResponseParser;
+
+        $response = $parser->parseShipmentResponse([
+            'Fault' => ['faultcode' => 'soap:Server', 'faultstring' => 'Kullanıcı doğrulanamadı'],
+        ]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertSame(ShipmentStatus::Failed, $response->status);
+        $this->assertSame('soap:Server', $response->errorCode);
+        $this->assertStringContainsString('Kullanıcı doğrulanamadı', (string) $response->errorMessage);
+    }
+
+    #[Test]
+    public function boş_iptal_yanıtı_başarılı_sayılmaz(): void
+    {
+        $parser = new YurticiKargoResponseParser;
+
+        $response = $parser->parseCancelResponse([]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertSame(ShipmentStatus::Failed, $response->status);
+        $this->assertSame('UNRECOGNIZED_RESPONSE', $response->errorCode);
+    }
+
+    #[Test]
+    public function boş_veya_fault_takip_yanıtı_bulunamadı_döner(): void
+    {
+        $parser = new YurticiKargoResponseParser;
+
+        $this->assertFalse($parser->parseTrackingResponse([], 'YK1')->found);
+        $this->assertFalse($parser->parseTrackingResponse(
+            ['Fault' => ['faultstring' => 'Hata']],
+            'YK1',
+        )->found);
+    }
+
     /**
      * @return array<string, mixed>
      */
